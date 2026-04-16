@@ -29,35 +29,35 @@ namespace SimpleIO
 {
     public enum SioOpcode : byte
     {
-        SioId = 1,
+        SioId = 1,                //
         SioFlash,
         SioAck,
         SioNack,
         SioLog,
         SioErr,
-        SioSkip,
-        SioReset,
-        SioFile,
-        SioReboot,
-        SioMassStorage,
-        SioGetDiskInfo,
-        SioReadDisk,
-        SioWriteDisk,
-        SioClearIdOverride,
+        SioSkip,                  //
+        SioReset,                 //
+        SioFile,                  // WIP!
+        SioReboot,                //
+        SioMassStorage,           //
+        SioGetDiskInfo,           //
+        SioReadDisk,              //
+        SioWriteDisk,             //
+        SioClearIdOverride,       //
         SioWim,
-        SioSerialNumber,
+        SioSerialNumber,          //
         SioExternalWim,
-        SioSetBootMode,
+        SioSetBootMode,           //
         SioFastFlash,
         SioDeviceParams,
         SioDeviceVersion,
-        SioQueryForCmd,
-        SioGetUpdateLogs,
-        SioQueryDeviceUnlockId,
-        SioRelockDeviceUnlockId,
-        SioQueryUnlockTokenFiles,
-        SioWriteUnlockTokenFile,
-        SioQueryBitlockerState,
+        SioQueryForCmd,           //
+        SioGetUpdateLogs,         //
+        SioQueryDeviceUnlockId,   //
+        SioRelockDeviceUnlockId,  //
+        SioQueryUnlockTokenFiles, //
+        SioWriteUnlockTokenFile,  //
+        SioQueryBitlockerState,   //
         SioLast = 29
     }
 }

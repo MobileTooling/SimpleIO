@@ -141,8 +141,20 @@ namespace SimpleIO
             Console.WriteLine($"SioQueryBitlockerState supported?: {transport.QueryForCommandAvailable(SioOpcode.SioQueryBitlockerState)}");
 
             // Skip
-            bool result = transport.ContinueBoot();
-            Console.WriteLine(result);
+            //bool result = transport.ContinueBoot();
+            //Console.WriteLine(result);
+
+            /*transport.ReadDiskInfo(out int transferSize, out uint blockSize, out ulong lastBlock);
+
+            Console.WriteLine($"transferSize: {transferSize} blockSize: {blockSize} lastBlock: {lastBlock}");
+
+            byte[] startOfGPT = new byte[blockSize * 2];
+
+            transport.ReadDataToBuffer(0, startOfGPT, 0, 1024, transferSize);
+
+            System.IO.File.WriteAllBytes("StartGPT.bin", startOfGPT);*/
+
+            transport.ContinueBoot();
         }
     }
 }

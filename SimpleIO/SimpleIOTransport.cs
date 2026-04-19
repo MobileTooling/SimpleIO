@@ -370,12 +370,12 @@ namespace SimpleIO
 
         private bool HasWimHeader(Stream wimStream)
         {
-            byte[] array = new byte[] { 77, 83, 87, 73, 77, 0, 0, 0 };
-            byte[] array2 = new byte[array.Length];
+            byte[] MSWIMHeader = [(byte)'M', (byte)'S', (byte)'W', (byte)'I', (byte)'M', 0, 0, 0];
+            byte[] array2 = new byte[MSWIMHeader.Length];
             long position = wimStream.Position;
             wimStream.Read(array2, 0, array2.Length);
             wimStream.Position = position;
-            return array.SequenceEqual(array2);
+            return MSWIMHeader.SequenceEqual(array2);
         }
 
         // 16
@@ -383,17 +383,17 @@ namespace SimpleIO
         {
             bool flag = false;
 
-            using (Stream wimStream = new BufferedStream(new FileStream(wimPath, FileMode.Open, FileAccess.Read, FileShare.Read), 5242880))
+            using (Stream wimStream = new BufferedStream(new FileStream(wimPath, FileMode.Open, FileAccess.Read, FileShare.Read), 0x500000))
             {
                 System.Reflection.Assembly assembly = System.Reflection.Assembly.GetExecutingAssembly();
                 using Stream sdiStream = assembly.GetManifestResourceStream("SimpleIO.bootsdi")!;
 
                 OutputPipe.Policy.ShortPacketTerminate = true;
 
-                int payloadBufferSize = 1048576;
+                int payloadBufferSize = 0x100000;
                 if (PlatID.Contains("Nokia.MSM8960.P4301"))
                 {
-                    payloadBufferSize = 16376;
+                    payloadBufferSize = 0x3FF8;
                 }
 
                 bool hasWimHeader = HasWimHeader(wimStream);

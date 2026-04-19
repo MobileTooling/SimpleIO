@@ -22,10 +22,11 @@
 * SOFTWARE.
 */
 using MadWizard.WinUSBNet;
+using SimpleIO;
 using System;
 using System.Linq;
 
-namespace SimpleIO
+namespace SioTool
 {
     public class Program
     {

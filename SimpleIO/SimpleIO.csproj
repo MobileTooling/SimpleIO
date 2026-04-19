@@ -7,6 +7,14 @@
 	</PropertyGroup>
 
 	<ItemGroup>
+	  <None Remove="bootsdi" />
+	</ItemGroup>
+
+	<ItemGroup>
+	  <EmbeddedResource Include="bootsdi" />
+	</ItemGroup>
+
+	<ItemGroup>
 		<PackageReference Include="WinUSBNet" Version="2.1.0" />
 	</ItemGroup>
 

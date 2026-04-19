@@ -27,7 +27,6 @@ using System.Collections;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
-using System.Resources;
 using System.Text;
 
 namespace SimpleIO
@@ -367,6 +366,87 @@ namespace SimpleIO
             }
 
             return result;
+        }
+
+        private bool HasWimHeader(Stream wimStream)
+        {
+            byte[] array = new byte[] { 77, 83, 87, 73, 77, 0, 0, 0 };
+            byte[] array2 = new byte[array.Length];
+            long position = wimStream.Position;
+            wimStream.Read(array2, 0, array2.Length);
+            wimStream.Position = position;
+            return array.SequenceEqual(array2);
+        }
+
+        // 16
+        public bool WriteWim(string wimPath, string PlatID)
+        {
+            bool flag = false;
+
+            using (Stream wimStream = new BufferedStream(new FileStream(wimPath, FileMode.Open, FileAccess.Read, FileShare.Read), 5242880))
+            {
+                System.Reflection.Assembly assembly = System.Reflection.Assembly.GetExecutingAssembly();
+                using Stream sdiStream = assembly.GetManifestResourceStream("SimpleIO.bootsdi")!;
+
+                OutputPipe.Policy.ShortPacketTerminate = true;
+
+                int payloadBufferSize = 1048576;
+                if (PlatID.Contains("Nokia.MSM8960.P4301"))
+                {
+                    payloadBufferSize = 16376;
+                }
+
+                bool hasWimHeader = HasWimHeader(wimStream);
+                byte[] commandParametersBuffer = new byte[12];
+
+                uint bootSdiLength = 0U;
+                if (hasWimHeader)
+                {
+                    bootSdiLength = (uint)sdiStream.Length;
+                }
+
+                BitConverter.GetBytes(bootSdiLength).CopyTo(commandParametersBuffer, 0);
+                BitConverter.GetBytes((uint)wimStream.Length).CopyTo(commandParametersBuffer, 4);
+                BitConverter.GetBytes(payloadBufferSize).CopyTo(commandParametersBuffer, 8);
+
+                byte[] payloadBuffer = new byte[payloadBufferSize];
+
+                Stream[] payloadsToSend;
+                if (hasWimHeader)
+                {
+                    payloadsToSend = [sdiStream, wimStream];
+                }
+                else
+                {
+                    payloadsToSend = [wimStream];
+                }
+
+                ExecuteRawVoidMethod([(byte)SioOpcode.SioWim]);
+                OutputPipe.Write(commandParametersBuffer, 0, commandParametersBuffer.Length);
+
+                foreach (Stream stream in payloadsToSend)
+                {
+                    while (stream.Position < stream.Length)
+                    {
+                        int readBytes = stream.Read(payloadBuffer, 0, payloadBufferSize);
+                        OutputPipe.Write(payloadBuffer, 0, readBytes);
+                    }
+                }
+
+                OutputPipe.Policy.PipeTransferTimeout = 15 * 1000;
+
+                // ReadStatus
+                byte[] statusBuffer = new byte[4];
+                InputPipe.Read(statusBuffer, 0, statusBuffer.Length);
+                int statusCode = BitConverter.ToInt32(statusBuffer, 0);
+                flag = statusCode >= 0;
+
+                // Reset USB Settings
+                OutputPipe.Policy.ShortPacketTerminate = false;
+                OutputPipe.Policy.PipeTransferTimeout = 0;
+            }
+
+            return flag;
         }
 
         // 17

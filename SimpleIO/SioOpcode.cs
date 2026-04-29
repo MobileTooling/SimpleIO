@@ -27,10 +27,10 @@ namespace SimpleIO
     {
         SioId = 1,                //
         SioFlash,
-        SioAck,
+        SioAck,                   //
         SioNack,
-        SioLog,
-        SioErr,
+        SioLog,                   //
+        SioErr,                   //
         SioSkip,                  //
         SioReset,                 //
         SioFile,                  // WIP!
@@ -45,7 +45,7 @@ namespace SimpleIO
         SioExternalWim,
         SioSetBootMode,           //
         SioFastFlash,
-        SioDeviceParams,
+        SioDeviceParams,          //
         SioDeviceVersion,
         SioQueryForCmd,           //
         SioGetUpdateLogs,         //

@@ -26,8 +26,14 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Diagnostics;
+using System.Globalization;
 using System.IO;
+using System.Reflection;
+using System.Resources;
 using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace SimpleIO
 {
@@ -204,9 +210,9 @@ namespace SimpleIO
             {
                 InputPipe.Read(array, 0, array.Length);
             }
-            while (array[0] == 5);
+            while (array[0] == (byte)SioOpcode.SioLog);
 
-            if (array[0] == 6)
+            if (array[0] == (byte)SioOpcode.SioErr)
             {
                 HasCachedV2Results = false;
                 GetIdV2();
@@ -219,18 +225,283 @@ namespace SimpleIO
             return false;
         }
 
-        // 9
-        public void FlashDataFile(string path)
+        public void FlashFFUFile(string ffuFilePath, bool optimizeHint, bool supportsFastFlash, bool supportsCompatFastFlash)
         {
-            /*string fileName = Path.GetFileName(path);
-            this.InitFlashingStream();*/
+            /*bool flag = false;
+            if (this.curPosition != 0L)
+            {
+                throw new FFUException(this.DeviceFriendlyName, this.DeviceUniqueID, Resources.ERROR_ALREADY_RECEIVED_DATA);
+            }
+            this.lastProgress = 0L;
+            this.fConnected = true;
+            this.fOperationStarted = true;
+            Guid guid = Guid.NewGuid();
+            try
+            {
+                using (this.packets.DataStream = GetBufferedFileStream(ffuFilePath))
+                {
+                    InitFlashingStream(optimizeHint, out flag, supportsFastFlash, supportsCompatFastFlash);
+                    Stopwatch stopwatch = new();
+                    stopwatch.Start();
+                    if (flag)
+                    {
+                        byte[] array = new byte[this.usbTransactionSize];
+                        this.usbStream.BeginRead(array, 0, array.Length, new AsyncCallback(ErrorCallback), this.errorEvent);
+                    }
+                    TransferPackets(flag);
+                    WaitForEndResponse(flag);
+                    stopwatch.Stop();
+                }
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
+            finally
+            {
+                if (flag)
+                {
+                    this.usbTransactionSize = 16376;
+                    this.packets.PacketDataSize = PacketConstructor.DefaultPacketDataSize;
+                }
+                this.fConnected = false;
+                FFUManager.DisconnectDevice(this.DeviceUniqueID);
+            }*/
+        }
+
+        public void ErrorCallback(IAsyncResult ar)
+        {
+            /*this.usbStream.EndRead(ar);
+            DTSFUsbStreamReadAsyncResult dtsfusbStreamReadAsyncResult = (DTSFUsbStreamReadAsyncResult)ar;
+            BinaryReader binaryReader = new(new MemoryStream(dtsfusbStreamReadAsyncResult.Buffer));
+            binaryReader.ReadByte();
+            this.errId = (int)binaryReader.ReadInt16();
+            if (string.IsNullOrEmpty(this.errInfo))
+            {
+                this.errId = 0;
+            }*/
+            ManualResetEvent manualResetEvent = ar.AsyncState as ManualResetEvent;
+            manualResetEvent.Set();
+        }
+
+        private void SendPacket(byte[] packet, bool optimize)
+        {
+            /*bool flag = false;
+            WaitHandle[] array = new WaitHandle[] { this.writeEvent, this.errorEvent };
+            while (!flag)
+            {
+                try
+                {
+                    for (int i = 0; i < packet.Length; i += this.usbTransactionSize)
+                    {
+                        if (optimize)
+                        {
+                            this.usbStream.BeginWrite(packet, i, Math.Min(this.usbTransactionSize, packet.Length - i), new AsyncCallback(this.WriteCallback), this.writeEvent);
+                            int num = WaitHandle.WaitAny(array);
+                            if (num == 1)
+                            {
+                                if (this.usbStream != null)
+                                {
+                                    this.usbStream.Dispose();
+                                    this.usbStream = null;
+                                    this.fConnected = false;
+                                }
+                                throw new FFUFlashException(this.DeviceFriendlyName, this.DeviceUniqueID, (FFUFlashException.ErrorCode)this.errId, string.Format(CultureInfo.CurrentCulture, Resources.ERROR_FLASH, new object[] { this.errInfo }));
+                            }
+                        }
+                        else
+                        {
+                            OutputPipe.Write(packet, i, Math.Min(this.usbTransactionSize, packet.Length - i));
+                        }
+                    }
+                    flag = optimize || WaitForAck();
+                }
+                catch (Win32Exception ex)
+                {
+                    long position = this.packets.Position;
+                    this.WaitForReconnect();
+                    if (position != this.packets.Position)
+                    {
+                        break;
+                    }
+                }
+            }*/
+        }
+
+        private void TransferPackets(bool optimize)
+        {
+            /*while (this.packets.RemainingData > 0L)
+            {
+                byte[] array = this.packets.GetNextPacket(optimize);
+                SendPacket(array, optimize);
+                if (this.ProgressEvent != null && (this.packets.Position - this.lastProgress > 1048576L || this.packets.Position == this.packets.Length))
+                {
+                    this.lastProgress = this.packets.Position;
+                    ProgressEventArgs args = new ProgressEventArgs(this, this.packets.Position, this.packets.Length);
+                    Task.Factory.StartNew(delegate
+                    {
+                        this.ProgressEvent(this, args);
+                    });
+                }
+            }
+            if (this.packets.Length % this.packets.PacketDataSize == 0L)
+            {
+                byte[] array = this.packets.GetZeroLengthPacket();
+                SendPacket(array, optimize);
+            }*/
+        }
+
+        private bool WaitForEndResponse(bool optimize)
+        {
+            return optimize || WaitForAck();
+        }
+
+        private bool WaitForAck()
+        {
+            /*while (true)
+            {
+                byte[] array = new byte[this.usbTransactionSize];
+                InputPipe.Read(array, 0, array.Length);
+                switch (array[0])
+                {
+                    case (byte)SioOpcode.SioAck:
+                        return true;
+                    case (byte)SioOpcode.SioLog:
+                        {
+                            BinaryReader binaryReader = new(new MemoryStream(array));
+                            binaryReader.ReadByte();
+                            this.errId = (int)binaryReader.ReadInt16();
+                            if (string.IsNullOrEmpty(this.errInfo))
+                            {
+                                this.errId = 0;
+                                continue;
+                            }
+                            continue;
+                        }
+                    case (byte)SioOpcode.SioErr:
+                        this.usbStream.Dispose();
+                        this.usbStream = null;
+                        this.fConnected = false;
+                        throw new FFUFlashException(this.DeviceFriendlyName, this.DeviceUniqueID, (FFUFlashException.ErrorCode)this.errId, string.Format(CultureInfo.CurrentCulture, Resources.ERROR_FLASH, new object[] { this.errInfo }));
+                }
+                break;
+            }*/
+            return false;
+        }
+
+        private void InitFlashingStream(bool optimizeHint, out bool useOptimize, bool supportsFastFlash, bool supportsCompatFastFlash)
+        {
+            bool flag = false;
+            bool flag2 = false;
+            useOptimize = false;
+            /*lock (this.pathSync)
+            {
+                if (!this.AcquirePathMutex())
+                {
+                    throw new FFUException(this.DeviceFriendlyName, this.DeviceUniqueID, Resources.ERROR_ACQUIRE_MUTEX);
+                }
+                try
+                {
+                    if (this.usbStream != null)
+                    {
+                        this.usbStream.Dispose();
+                    }
+                    this.usbStream = new DTSFUsbStream(this.UsbDevicePath, TimeSpan.FromMinutes(1.0));
+                    if (optimizeHint)
+                    {
+                        flag2 = supportsFastFlash || supportsCompatFastFlash;
+                    }
+                    if (!flag2)
+                    {
+                        ExecuteRawVoidMethod([(byte)SioOpcode.SioFlash]);
+                    }
+                    else if (supportsFastFlash)
+                    {
+                        ExecuteRawVoidMethod([(byte)SioOpcode.SioFastFlash]);
+                        InitFastFlash();
+                        useOptimize = true;
+                    }
+                    else if (supportsCompatFastFlash)
+                    {
+                        ExecuteRawVoidMethod([(byte)SioOpcode.SioFastFlash]);
+                        this.usbTransactionSize = 8388600;
+                        this.packets.PacketDataSize = 8388608L;
+                        useOptimize = true;
+                    }
+                }
+                catch (IOException)
+                {
+                    flag = true;
+                }
+                catch (Win32Exception ex)
+                {
+                    flag = true;
+                    if (ex.NativeErrorCode == 31)
+                    {
+                        this.forceClearOnReconnect = false;
+                    }
+                }
+                finally
+                {
+                    this.ReleasePathMutex();
+                }
+            }
+            if (flag)
+            {
+                this.WaitForReconnect();
+            }*/
+        }
+
+        private void InitFastFlash()
+        {
+            /*byte[] array = new byte[this.usbTransactionSize];
+            InputPipe.Read(array, 0, array.Length);
+            SioOpcode sioOpcode = (SioOpcode)array[0];
+            if (sioOpcode != SioOpcode.SioDeviceParams)
+            {
+                if (sioOpcode == SioOpcode.SioErr)
+                {
+                    throw new FFUFlashException(this.DeviceFriendlyName, this.DeviceUniqueID, (FFUFlashException.ErrorCode)this.errId, string.Format(CultureInfo.CurrentCulture, Resources.ERROR_FLASH, new object[] { this.errInfo }));
+                }
+                throw new FFUFlashException();
+            }
+            else
+            {
+                BinaryReader binaryReader = new(new MemoryStream(array));
+                binaryReader.ReadByte();
+                uint num = binaryReader.ReadUInt32();
+                if (num != 13U)
+                {
+                    throw new FFUFlashException(Resources.ERROR_INVALID_DEVICE_PARAMS);
+                }
+                uint num2 = binaryReader.ReadUInt32();
+                if (num2 < 16376U)
+                {
+                    throw new FFUFlashException(Resources.ERROR_INVALID_DEVICE_PARAMS);
+                }
+                uint num3 = binaryReader.ReadUInt32();
+                if ((ulong)num3 < (ulong)PacketConstructor.DefaultPacketDataSize || (ulong)num3 > (ulong)PacketConstructor.MaxPacketDataSize || (ulong)num3 % (ulong)PacketConstructor.DefaultPacketDataSize != 0UL)
+                {
+                    throw new FFUFlashException(Resources.ERROR_INVALID_DEVICE_PARAMS);
+                }
+                this.usbTransactionSize = (int)num2;
+                this.packets.PacketDataSize = (long)((ulong)num3);
+                return;
+            }*/
+        }
+
+        // 9
+        public void FlashDataFile(string path, bool supportsFastFlash, bool supportsCompatFastFlash)
+        {
+            string fileName = Path.GetFileName(path);
+            InitFlashingStream(false, out _, supportsFastFlash, supportsCompatFastFlash);
             ExecuteRawVoidMethod([(byte)SioOpcode.SioFile]);
-            /*this.packets.DataStream = this.GetStringStream(fileName);
-            this.TransferPackets(false);
-            this.WaitForEndResponse(false);
-            this.packets.DataStream = this.GetBufferedFileStream(path);
-            this.TransferPackets(false);
-            this.WaitForEndResponse(false);*/
+            //this.packets.DataStream = this.GetStringStream(fileName);
+            TransferPackets(false);
+            WaitForEndResponse(false);
+            //this.packets.DataStream = this.GetBufferedFileStream(path);
+            TransferPackets(false);
+            WaitForEndResponse(false);
         }
 
         // 10
@@ -243,7 +514,7 @@ namespace SimpleIO
         public bool EnterMassStorage()
         {
             byte[] buffer = ExecuteRawMethod([(byte)SioOpcode.SioMassStorage])!;
-            return buffer[0] == 3;
+            return buffer[0] == (byte)SioOpcode.SioAck;
         }
 
         // 12
@@ -292,6 +563,50 @@ namespace SimpleIO
 
                 byte[] singlebyte = new byte[1];
                 if (count1 % 512 == 0)
+                {
+                    lock (UsbLock)
+                    {
+                        //InputPipe.Read(singlebyte, 0, singlebyte.Length);
+                    }
+                }
+            }
+        }
+
+        public void ReadDataToStream(ulong diskOffset, Stream outputStream, ulong count, int diskTransferSize, Action<int, TimeSpan?>? ProgressUpdateCallback, ProgressUpdater? UpdaterPerSector)
+        {
+            ExecuteRawVoidMethod([(byte)SioOpcode.SioReadDisk]);
+            byte[] buffer1 = new byte[16];
+            BitConverter.GetBytes(diskOffset).CopyTo(buffer1, 0);
+            BitConverter.GetBytes(count).CopyTo(buffer1, 8);
+            ExecuteRawVoidMethod(buffer1);
+
+            ProgressUpdater? Progress = UpdaterPerSector;
+            if (Progress == null && ProgressUpdateCallback != null)
+            {
+                Progress = new ProgressUpdater(count, ProgressUpdateCallback);
+            }
+
+            ulong bytesReadSoFar = 0;
+            int bytesToRead;
+            for (ulong diskIndex = count; bytesReadSoFar < diskIndex; bytesReadSoFar += (ulong)bytesToRead)
+            {
+                bytesToRead = diskTransferSize;
+                if (bytesToRead > (int)(diskIndex - bytesReadSoFar))
+                {
+                    bytesToRead = (int)(diskIndex - bytesReadSoFar);
+                }
+
+                lock (UsbLock)
+                {
+                    byte[] buffer = new byte[bytesToRead]; 
+                    InputPipe.Read(buffer, 0, bytesToRead);
+                    outputStream.Write(buffer);
+
+                    Progress?.IncreaseProgress((ulong)bytesToRead);
+                }
+
+                byte[] singlebyte = new byte[1];
+                if (bytesToRead % 512 == 0)
                 {
                     lock (UsbLock)
                     {
@@ -356,7 +671,7 @@ namespace SimpleIO
         public bool ClearIdOverride()
         {
             byte[] buffer = ExecuteRawMethod([(byte)SioOpcode.SioClearIdOverride])!;
-            bool result = buffer[0] == 3;
+            bool result = buffer[0] == (byte)SioOpcode.SioAck;
 
             // Refresh the ID
             if (result)
@@ -628,7 +943,7 @@ namespace SimpleIO
 
             InputPipe.Read(array, 0, 16);
             
-            BitArray bitArray = new BitArray(array);
+            BitArray bitArray = new(array);
             uint num2 = 0U;
             while (num2 < (ulong)((long)bitArray.Count))
             {

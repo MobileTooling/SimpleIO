@@ -21,6 +21,7 @@
 * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 * SOFTWARE.
 */
+using CommandLine;
 using MadWizard.WinUSBNet;
 using SimpleIO;
 using System;
@@ -30,7 +31,207 @@ namespace SioTool
 {
     public class Program
     {
-        public static void Main(string[] args)
+        static int Main(string[] args)
+        {
+            Console.WriteLine("SimpleIO Tool");
+            Console.WriteLine("Copyright (c) 2026 Gustave Monce");
+            Console.WriteLine();
+
+            return Parser.Default.ParseArguments<
+               CLIOptions.DumpStorageOptions,
+               CLIOptions.DumpStorageUIDOptions,
+               CLIOptions.DumpStorageNameOptions>(args)
+                 .MapResult(
+                   (CLIOptions.DumpStorageOptions opts) => RunDumpStorageAndReturnExitCode(opts),
+                   (CLIOptions.DumpStorageUIDOptions opts) => RunDumpStorageUidAndReturnExitCode(opts),
+                   (CLIOptions.DumpStorageNameOptions opts) => RunDumpStorageNameAndReturnExitCode(opts),
+                   errs => 1);
+        }
+
+        private static int RunDumpStorageNameAndReturnExitCode(CLIOptions.DumpStorageNameOptions opts)
+        {
+            string DevicePath = "";
+
+            /*for (int i = 1; i < args.Length; i++)
+            {
+                string arg = args[i];
+                if (arg.Equals("-DevicePath", StringComparison.InvariantCultureIgnoreCase))
+                {
+                    if (i + 1 >= args.Length)
+                    {
+                        Console.WriteLine("Insufficient number of arguments");
+                        Console.WriteLine();
+                        //PrintRebootDeviceHelp();
+                        Environment.Exit(1);
+                    }
+
+                    i++;
+                    DevicePath = args[i];
+                }
+                else
+                {
+                    Console.WriteLine($"Unknown argument: {arg}");
+                    Console.WriteLine();
+                    //PrintRebootDeviceHelp();
+                    Environment.Exit(1);
+                }
+            }*/
+
+            if (string.IsNullOrEmpty(DevicePath))
+            {
+                USBDeviceInfo[] details = USBDevice.GetDevices("{82809dd0-51f5-11e1-b86c-0800200c9a66}");
+                if (details.Length == 0)
+                {
+                    Console.WriteLine("No SimpleIO devices found");
+                    Environment.Exit(1);
+                }
+
+                if (details.Length > 1)
+                {
+                    Console.WriteLine("Multiple SimpleIO devices found. Please specify the device path");
+                    Console.WriteLine();
+                    Console.WriteLine("Available SimpleIO devices:");
+                    for (int i = 0; i < details.Length; i++)
+                    {
+                        Console.WriteLine($"[Device {i}]");
+                        Console.WriteLine($"Device Path: {details[i].DevicePath}");
+                        Console.WriteLine($"Can Flash: True");
+                        Console.WriteLine();
+                    }
+                    Environment.Exit(1);
+                }
+
+                DevicePath = details[0].DevicePath;
+            }
+
+            Dump.Dump.SimpleIODumpStoragePartitionByName(DevicePath, opts.VhdxOutputPath, opts.Name).Wait();
+
+            return 0;
+        }
+
+        private static int RunDumpStorageUidAndReturnExitCode(CLIOptions.DumpStorageUIDOptions opts)
+        {
+            string DevicePath = "";
+
+            /*for (int i = 1; i < args.Length; i++)
+            {
+                string arg = args[i];
+                if (arg.Equals("-DevicePath", StringComparison.InvariantCultureIgnoreCase))
+                {
+                    if (i + 1 >= args.Length)
+                    {
+                        Console.WriteLine("Insufficient number of arguments");
+                        Console.WriteLine();
+                        //PrintRebootDeviceHelp();
+                        Environment.Exit(1);
+                    }
+
+                    i++;
+                    DevicePath = args[i];
+                }
+                else
+                {
+                    Console.WriteLine($"Unknown argument: {arg}");
+                    Console.WriteLine();
+                    //PrintRebootDeviceHelp();
+                    Environment.Exit(1);
+                }
+            }*/
+
+            if (string.IsNullOrEmpty(DevicePath))
+            {
+                USBDeviceInfo[] details = USBDevice.GetDevices("{82809dd0-51f5-11e1-b86c-0800200c9a66}");
+                if (details.Length == 0)
+                {
+                    Console.WriteLine("No SimpleIO devices found");
+                    Environment.Exit(1);
+                }
+
+                if (details.Length > 1)
+                {
+                    Console.WriteLine("Multiple SimpleIO devices found. Please specify the device path");
+                    Console.WriteLine();
+                    Console.WriteLine("Available SimpleIO devices:");
+                    for (int i = 0; i < details.Length; i++)
+                    {
+                        Console.WriteLine($"[Device {i}]");
+                        Console.WriteLine($"Device Path: {details[i].DevicePath}");
+                        Console.WriteLine($"Can Flash: True");
+                        Console.WriteLine();
+                    }
+                    Environment.Exit(1);
+                }
+
+                DevicePath = details[0].DevicePath;
+            }
+
+            Dump.Dump.SimpleIODumpStoragePartitionByUID(DevicePath, opts.VhdxOutputPath, opts.Uid).Wait();
+
+            return 0;
+        }
+
+        private static int RunDumpStorageAndReturnExitCode(CLIOptions.DumpStorageOptions opts)
+        {
+            string DevicePath = "";
+
+            /*for (int i = 1; i < args.Length; i++)
+            {
+                string arg = args[i];
+                if (arg.Equals("-DevicePath", StringComparison.InvariantCultureIgnoreCase))
+                {
+                    if (i + 1 >= args.Length)
+                    {
+                        Console.WriteLine("Insufficient number of arguments");
+                        Console.WriteLine();
+                        //PrintRebootDeviceHelp();
+                        Environment.Exit(1);
+                    }
+
+                    i++;
+                    DevicePath = args[i];
+                }
+                else
+                {
+                    Console.WriteLine($"Unknown argument: {arg}");
+                    Console.WriteLine();
+                    //PrintRebootDeviceHelp();
+                    Environment.Exit(1);
+                }
+            }*/
+
+            if (string.IsNullOrEmpty(DevicePath))
+            {
+                USBDeviceInfo[] details = USBDevice.GetDevices("{82809dd0-51f5-11e1-b86c-0800200c9a66}");
+                if (details.Length == 0)
+                {
+                    Console.WriteLine("No SimpleIO devices found");
+                    Environment.Exit(1);
+                }
+
+                if (details.Length > 1)
+                {
+                    Console.WriteLine("Multiple SimpleIO devices found. Please specify the device path");
+                    Console.WriteLine();
+                    Console.WriteLine("Available SimpleIO devices:");
+                    for (int i = 0; i < details.Length; i++)
+                    {
+                        Console.WriteLine($"[Device {i}]");
+                        Console.WriteLine($"Device Path: {details[i].DevicePath}");
+                        Console.WriteLine($"Can Flash: True");
+                        Console.WriteLine();
+                    }
+                    Environment.Exit(1);
+                }
+
+                DevicePath = details[0].DevicePath;
+            }
+
+            Dump.Dump.SimpleIODumpStorage(DevicePath, opts.VhdxOutputPath).Wait();
+
+            return 0;
+        }
+
+        public static void Main2(string[] args)
         {
             if (args.Contains("-?"))
             {
@@ -93,6 +294,12 @@ namespace SioTool
             }
 
             using SimpleIOTransport transport = new(DevicePath);
+            transport.ContinueBoot();
+
+            //Dump.SimpleIODumpStorage(DevicePath, ".").Wait();
+            //Dump.SimpleIODumpStoragePartitionByName(DevicePath, "DPP.img", "DPP").Wait();
+
+            /*using SimpleIOTransport transport = new(DevicePath);
 
             Console.WriteLine("Getting Device ID...");
 
@@ -155,7 +362,19 @@ namespace SioTool
 
             System.IO.File.WriteAllBytes("StartGPT.bin", startOfGPT);*/
 
-            transport.ContinueBoot();
+            //transport.ContinueBoot();
+
+            //transport.WriteWim(@"C:\Users\Gus\Downloads\Telegram Desktop\RM1116_1078_0050_10586_13169_207_45_enosw_wim_signed_638639.secwim", DeviceFriendlyName);
+
+            /*var reader = new SimpleIO.DeviceSectorBasedReader(transport);
+            var strm = new SimpleIO.PartStream(reader, 0, reader.GetMaxSectors() - 1);
+
+            strm.Seek(0, System.IO.SeekOrigin.Begin);
+            byte[] buff = new byte[8400000];
+            strm.Read(buff);
+            System.IO.File.WriteAllBytes("testing.bin", buff);*/
+
+            //transport.ContinueBoot();
         }
     }
 }
